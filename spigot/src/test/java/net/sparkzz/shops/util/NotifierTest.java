@@ -80,6 +80,17 @@ class NotifierTest {
     }
 
     @Test
+    @DisplayName("Test Format treats dollar signs and backslashes as literal text")
+    void testFormat_LiteralReplacements() {
+        String input = "{store}: {material} via {path} ({$1})";
+        Map<String, Object> attributes = Map.of("store", "a$5b", "material", "$1", "path", "a\\b\\");
+        String expected = "a$5b: $1 via a\\b\\ ({$1})";
+
+        assertEquals(expected, Notifier.format(input, attributes));
+        assertEquals(expected, AbstractNotifier.format(input, attributes));
+    }
+
+    @Test
     @DisplayName("Test Update message")
     void testUpdate() {
         Notifier.CipherKey key = Notifier.CipherKey.NO_PERMS_CMD;

@@ -71,7 +71,8 @@ public class AbstractNotifier {
             while (matcher.find()) {
                 String placeholder = matcher.group(1);
                 Object replacement = attributes.get(placeholder);
-                matcher.appendReplacement(builder, (replacement == null ? "{" + placeholder + "}" : replacement.toString()));
+                String value = replacement == null ? matcher.group() : replacement.toString();
+                matcher.appendReplacement(builder, Matcher.quoteReplacement(value));
             }
 
             matcher.appendTail(builder);
