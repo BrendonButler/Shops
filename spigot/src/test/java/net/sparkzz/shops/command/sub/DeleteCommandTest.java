@@ -2,8 +2,10 @@ package net.sparkzz.shops.command.sub;
 
 import net.sparkzz.shops.Shops;
 import net.sparkzz.shops.Store;
+import net.sparkzz.shops.util.Config;
 import net.sparkzz.shops.util.Notifier;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterAll;
@@ -41,7 +43,6 @@ class DeleteCommandTest {
         player2 = server.addPlayer();
 
         mrSparkzz.setOp(true);
-        Store.setDefaultStore(mrSparkzz.getWorld(), (new Store("BetterBuy", mrSparkzz.getUniqueId())));
     }
 
     @AfterAll
@@ -57,8 +58,49 @@ class DeleteCommandTest {
 
     @AfterEach
     void tearDownStore() {
+        Store.DEFAULT_STORES.clear();
+        Config.getRootNode().node("store").removeChild("default");
         Store.STORES.remove(tempStore);
         mrSparkzz.getInventory().clear();
+    }
+
+    @Test
+    @DisplayName("Test Delete - cannot buy from a deleted default store")
+    void testDeleteShop_DefaultStore() {
+        World world = mrSparkzz.getWorld();
+        Store.setDefaultStore(world, tempStore);
+        Store.setDefaultStore(null, tempStore);
+        var defaults = Config.getRootNode().node("store", "default");
+        defaults.node(world.getUID().toString()).raw(tempStore.getUUID().toString());
+        defaults.node("world_nether").raw(tempStore.getName());
+        defaults.node("world_the_end").raw(tempStore.getName() + "~" + tempStore.getUUID());
+        tempStore.addItem(Material.STONE, 10, -1, 2D, 1D);
+        setBalance(mrSparkzz, 50);
+
+        performCommand(mrSparkzz, "shop delete DollHairStore -f");
+        assertEquals("§aYou have successfully deleted §6DollHairStore§a!", mrSparkzz.nextMessage());
+        performCommand(mrSparkzz, "shop buy stone 1");
+        assertEquals(Notifier.compose(Notifier.CipherKey.NO_STORE_FOUND, null), mrSparkzz.nextMessage());
+        assertEquals(50, Shops.getEconomy().getBalance(mrSparkzz));
+        assertTrue(mrSparkzz.getInventory().isEmpty());
+        assertFalse(Store.DEFAULT_STORES.containsKey(world));
+        assertFalse(Store.DEFAULT_STORES.containsKey(null));
+        assertTrue(defaults.childrenMap().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Test Delete - preserve the world default when deleting the global default")
+    void testDeleteShop_PreserveWorldDefault() {
+        World world = mrSparkzz.getWorld();
+        Store.setDefaultStore(world, tempStore);
+        Store global = new Store(tempStore.getName(), mrSparkzz.getUniqueId());
+        Store.setDefaultStore(null, global);
+        Config.getRootNode().node("store", "default", world.getName()).raw(tempStore.getName());
+
+        performCommand(mrSparkzz, "shop delete " + global.getUUID());
+        assertEquals("§aYou have successfully deleted §6DollHairStore§a!", mrSparkzz.nextMessage());
+        assertEquals(Optional.of(tempStore), Store.getDefaultStore(world));
+        assertEquals(Optional.of(tempStore), Config.getDefaultStore(world));
     }
 
     @Test
@@ -109,6 +151,7 @@ class DeleteCommandTest {
     void testDeleteShop_Fail() {
         Command command = server.getCommandMap().getCommand("shop");
         Store store = new Store("FailStore");
+        Store.setDefaultStore(null, store);
 
         // remove store before it can be removed by the command
         Store.STORES.remove(store);
@@ -123,6 +166,8 @@ class DeleteCommandTest {
 
         deleteCommand.process(mrSparkzz, command, "shop", new String[]{ "delete", "TestStore" });
         assertEquals("§cSomething went wrong when attempting to delete the store!", mrSparkzz.nextMessage());
+        assertSame(store, Store.DEFAULT_STORES.get(null));
+        assertEquals(store.getUUID().toString(), Config.getRootNode().node("store", "default", "null").getString());
         printSuccessMessage("delete command test - fail to delete shop");
     }
 
