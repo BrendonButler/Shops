@@ -26,7 +26,6 @@ import static net.sparkzz.shops.util.AbstractNotifier.Paginator.calcPriceColWidt
  */
 public class Notifier extends AbstractNotifier {
     private static final Map<CipherKey, String> messages = new HashMap<>();
-    private static final String lineSeparator = System.getProperty("line.separator");
 
     /**
      * Sends the CommandCause a usage message based off invalid command usage
@@ -128,7 +127,7 @@ public class Notifier extends AbstractNotifier {
          * @param target the target user to send a message to
          */
         public void processIndividual(CommandCause target) {
-            String[] messages = finalMessage.toString().split(lineSeparator);
+            String[] messages = lineSeparatorPattern.split(finalMessage);
 
             for (String message : messages)
                 target.sendMessage(Component.text(message));
@@ -140,7 +139,7 @@ public class Notifier extends AbstractNotifier {
          * @param target the target user to send a message to
          */
         public void processIndividual(Player target) {
-            String[] messages = finalMessage.toString().split(lineSeparator);
+            String[] messages = lineSeparatorPattern.split(finalMessage);
 
             for (String message : messages)
                 target.sendMessage(Component.text(message));

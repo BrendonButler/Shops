@@ -207,9 +207,9 @@ class NotifierTest {
             builder.append(message1);
             builder.append(message3);
 
-            String result = builder.build();
-
-            assertEquals(result, String.format("%s%s%s", message1, System.getProperty("line.separator"), message3));
+            String expected = message1 + "\n" + message3;
+            assertEquals(expected, new AbstractNotifier.AbstractMultilineBuilder(message1).append(message3).build());
+            assertEquals(expected, builder.build());
             printSuccessMessage("appending processed message");
         }
 
@@ -221,7 +221,7 @@ class NotifierTest {
 
             String result = builder.build();
 
-            assertEquals(result, String.format("%s%s%s", Notifier.CipherKey.INSUFFICIENT_FUNDS_PLAYER.value, System.getProperty("line.separator"), Notifier.CipherKey.INSUFFICIENT_AMOUNT_PLAYER.value));
+            assertEquals(Notifier.CipherKey.INSUFFICIENT_FUNDS_PLAYER.value + "\n" + Notifier.CipherKey.INSUFFICIENT_AMOUNT_PLAYER.value, result);
             printSuccessMessage("appending processed message from key");
         }
 
@@ -244,7 +244,7 @@ class NotifierTest {
             Notifier.MultilineBuilder builder = new Notifier.MultilineBuilder(message2, attributes);
             builder.append(message3);
 
-            assertEquals(String.format("Test the attributes: %s is %s%n%s", player.getName(), "Happy", message3), builder.build());
+            assertEquals(String.format("Test the attributes: %s is %s\n%s", player.getName(), "Happy", message3), builder.build());
             printSuccessMessage("MultilineBuilder constructor with default message and attributes");
         }
 
@@ -289,6 +289,20 @@ class NotifierTest {
             assertEquals(message1, player.nextMessage());
             assertEquals(message3, player.nextMessage());
             printSuccessMessage("processing individual messages to Player");
+        }
+
+        @Test
+        @DisplayName("Test individual messages with CRLF in a custom message and LF between messages")
+        void testProcessIndividual_MixedLineEndings() {
+            Notifier.updateMessage(Notifier.CipherKey.NOT_BUYING, "first\r\nsecond");
+            builder.append(Notifier.CipherKey.NOT_BUYING).append("third").processIndividual(player);
+
+            assertAll(
+                    () -> assertEquals("first", player.nextMessage()),
+                    () -> assertEquals("second", player.nextMessage()),
+                    () -> assertEquals("third", player.nextMessage()),
+                    () -> assertNull(player.nextMessage())
+            );
         }
     }
 

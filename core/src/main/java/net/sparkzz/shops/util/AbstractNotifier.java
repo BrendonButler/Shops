@@ -16,7 +16,9 @@ import java.util.regex.Pattern;
  */
 public class AbstractNotifier {
     private static final Map<CipherKey, String> messages = new HashMap<>();
-    private static final String lineSeparator = System.getProperty("line.separator");
+    // Join chat lines with LF, but also accept CRLF in custom messages.
+    static final String lineSeparator = "\n";
+    static final Pattern lineSeparatorPattern = Pattern.compile("\\r?\\n");
 
     /**
      * Sends the CommandSender a usage message based off invalid command usage
