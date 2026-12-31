@@ -26,7 +26,6 @@ import static org.bukkit.ChatColor.*;
  */
 public class Notifier extends AbstractNotifier {
     private static final Map<CipherKey, String> messages = new HashMap<>();
-    private static final String lineSeparator = System.getProperty("line.separator");
 
     /**
      * Sends the CommandSender a usage message based off invalid command usage
@@ -261,7 +260,7 @@ public class Notifier extends AbstractNotifier {
          * @param target the target user to send a message to
          */
         public void processIndividual(CommandSender target) {
-            String[] messages = finalMessage.toString().split(lineSeparator);
+            String[] messages = lineSeparatorPattern.split(finalMessage);
 
             for (String message : messages)
                 target.sendMessage(message);
