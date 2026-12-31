@@ -78,9 +78,7 @@ public class DeleteCommand extends SubCommand {
             store.setBalance(BigDecimal.ZERO);
         }
 
-        boolean success = Store.STORES.remove(store);
-
-        if (success)
+        if (store.remove())
             Notifier.process(sender, STORE_DELETE_SUCCESS, getAttributes());
         else Notifier.process(sender, STORE_DELETE_FAIL, getAttributes());
 

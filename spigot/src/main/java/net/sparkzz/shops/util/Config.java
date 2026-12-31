@@ -152,6 +152,23 @@ public class Config extends AbstractConfig {
     }
 
     /**
+     * Removes references to a deleted store, including defaults hidden by a global override.
+     */
+    public static void removeDefaultStore(Store store) {
+        CommentedConfigurationNode defaults = getRootNode().node("store", "default");
+        String uuid = store.getUUID().toString();
+        String name = store.getName();
+        String qualifiedName = name + "~" + uuid;
+        defaults.childrenMap().forEach((key, node) -> {
+            String reference = node.getString();
+            boolean matchesName = name.equalsIgnoreCase(reference)
+                    && Store.STORES.stream().noneMatch(s -> name.equalsIgnoreCase(s.getName()));
+            if (uuid.equalsIgnoreCase(reference) || qualifiedName.equalsIgnoreCase(reference) || matchesName)
+                defaults.removeChild(key);
+        });
+    }
+
+    /**
      * Sets the limit of stores that a player can own
      *
      * @param quantity the number of stores that a player can own

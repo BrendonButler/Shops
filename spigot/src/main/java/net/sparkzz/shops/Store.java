@@ -129,6 +129,19 @@ public class Store extends AbstractStore {
     }
 
     /**
+     * Removes a store and all its default assignments, including the global default.
+     *
+     * @return whether the store was registered
+     */
+    public boolean remove() {
+        if (!STORES.remove(this)) return false;
+
+        DEFAULT_STORES.values().removeIf(this::equals);
+        Config.removeDefaultStore(this);
+        return true;
+    }
+
+    /**
      * The identifyStore method is a common method for identifying a store based on a string name, UUID or a combination
      * using the format name~UUID
      *
